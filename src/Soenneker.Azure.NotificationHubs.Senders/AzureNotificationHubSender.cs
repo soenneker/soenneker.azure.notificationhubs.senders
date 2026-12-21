@@ -2,6 +2,7 @@ using Microsoft.Azure.NotificationHubs;
 using Microsoft.Extensions.Logging;
 using Soenneker.Azure.NotificationHubs.Service.Abstract;
 using Soenneker.Azure.NotificationHubs.Senders.Abstract;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,7 +27,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs notification...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs notification...");
 
         return await client.SendNotificationAsync(notification, cancellationToken).NoSync();
     }
@@ -35,7 +37,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs notification to tags...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs notification to tags...");
 
         return await client.SendNotificationAsync(notification, tags, cancellationToken).NoSync();
     }
@@ -45,7 +48,7 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Sending Azure Notification Hubs notification to tag expression ({tagExpression})...", tagExpression);
+            _logSendToTag(_logger, tagExpression, null);
 
         return await client.SendNotificationAsync(notification, tagExpression, cancellationToken).NoSync();
     }
@@ -54,7 +57,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs template notification...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs template notification...");
 
         return await client.SendTemplateNotificationAsync(properties, cancellationToken).NoSync();
     }
@@ -63,7 +67,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs template notification to tags...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs template notification to tags...");
 
         return await client.SendTemplateNotificationAsync(properties, tags, cancellationToken).NoSync();
     }
@@ -74,7 +79,7 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Sending Azure Notification Hubs template notification to tag expression ({tagExpression})...", tagExpression);
+            _logSendTemplateToTag(_logger, tagExpression, null);
 
         return await client.SendTemplateNotificationAsync(properties, tagExpression, cancellationToken).NoSync();
     }
@@ -83,7 +88,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs direct notification...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs direct notification...");
 
         return await client.SendDirectNotificationAsync(notification, deviceHandle, cancellationToken).NoSync();
     }
@@ -92,7 +98,8 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
     {
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
 
-        _logger.LogDebug("Sending Azure Notification Hubs direct notification to device handles...");
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LogDebug("Sending Azure Notification Hubs direct notification to device handles...");
 
         return await client.SendDirectNotificationAsync(notification, deviceHandles, cancellationToken).NoSync();
     }
@@ -222,4 +229,12 @@ public sealed class AzureNotificationHubSender : IAzureNotificationHubSender
         NotificationHubClient client = await _notificationHubService.Get(cancellationToken).NoSync();
         return await client.SendMpnsNativeNotificationAsync(nativePayload, tagExpression, cancellationToken).NoSync();
     }
+
+    private static readonly Action<ILogger, string?, Exception?> _logSendToTag =
+        LoggerMessage.Define<string?>(LogLevel.Debug, default, "Sending Azure Notification Hubs notification to tag expression ({tagExpression})...",
+            new LogDefineOptions { SkipEnabledCheck = true });
+
+    private static readonly Action<ILogger, string?, Exception?> _logSendTemplateToTag =
+        LoggerMessage.Define<string?>(LogLevel.Debug, default, "Sending Azure Notification Hubs template notification to tag expression ({tagExpression})...",
+            new LogDefineOptions { SkipEnabledCheck = true });
 }
